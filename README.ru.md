@@ -1,8 +1,20 @@
+<div align="center">
+
 # DeepAI Connection Manager
 
-[English version (README.md)](README.md)
+**Лёгкий нативный менеджер прокси-подключений для DeepAI Code под Windows, написанный на Rust.**
 
-**DeepAI Connection Manager** — лёгкая независимая нативная Windows-утилита на Rust (`Win32` / `GDI+` / `WinHTTP` / `DPAPI`). Она управляет профилями HTTP-прокси, проверяет их доступность и выходной IP, а также запускает установленный у пользователя клиент **DeepAI Code** с прокси-переменными только для этого процесса.
+![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4?style=flat-square)
+![Language: Rust 1.80+](https://img.shields.io/badge/rust-1.80%2B-000000?style=flat-square&logo=rust)
+![Release: v1.0.0](https://img.shields.io/badge/release-v1.0.0-177746?style=flat-square)
+
+[English (README.md)](README.md) · **Русский** · [Безопасность (SECURITY.md)](SECURITY.md) · [Изменения (CHANGELOG.md)](CHANGELOG.md)
+
+</div>
+
+---
+
+**DeepAI Connection Manager** — независимая лёгкая нативная Windows-утилита на Rust (`Win32` / `GDI+` / `WinHTTP` / `DPAPI`). Она управляет профилями HTTP-прокси, проверяет их доступность и выходной IP, а также запускает установленный у пользователя клиент **DeepAI Code** с изолированными переменными окружения — не изменяя системные настройки прокси Windows.
 
 > [!IMPORTANT]
 > - **Неофициальная утилита:** DeepAI Connection Manager — независимый сторонний инструмент, который **не является** официальным продуктом DeepAI и не связан с компанией DeepAI.
@@ -10,27 +22,41 @@
 > - **Без обхода ограничений:** Утилита лишь передаёт стандартные переменные окружения `HTTP_PROXY` / `HTTPS_PROXY` дочернему процессу. Она **не обещает** обход серверных лимитов, квот или гарантированный доступ к каким-либо моделям.
 > - **Нет цифровой подписи:** Готовый EXE из релиза **не подписан** цифровой подписью (Authenticode). Windows SmartScreen может показать предупреждение при первом запуске. Всегда проверяйте SHA-256 по `SHA256SUMS.txt` или собирайте проект из исходников.
 
+## Скриншоты
+
+*На скриншотах показаны исключительно вымышленные и обезличенные данные (`198.51.100.42:8080`, `AS64496`).*
+
+<table>
+  <tr>
+    <th align="center">Светлая тема</th>
+    <th align="center">Тёмная тема</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/light.png" alt="DeepAI Connection Manager — светлая тема" width="420">
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/dark.png" alt="DeepAI Connection Manager — тёмная тема" width="420">
+    </td>
+  </tr>
+</table>
+
 ## Возможности
 
-- **Нативный интерфейс Win32:** Компактное окно на `GDI+` и DWM с поддержкой системной, светлой и тёмной тем оформления.
-- **Профили HTTP-прокси:** Добавление, редактирование, переключение и удаление профилей (IPv4, доменное имя или `[IPv6]`, порт, необязательные логин и пароль).
-- **Быстрый импорт:** Поддерживает вставку строк формата `host:port`, `host:port:user:password` и `http://user:pass@host:port`.
-- **Двухэтапная проверка прокси (без прямого fallback):**
-  1. Проверка TCP-доступности самого прокси-сервера.
-  2. Явный HTTPS-запрос *через* прокси с помощью WinHTTP (`WINHTTP_ACCESS_TYPE_NAMED_PROXY` и Basic-авторизация прокси) к `ipinfo.io/json` (с резервным запросом к `api.ipify.org`) для определения выходного IP, страны, города, ASN/провайдера и задержки.
-- **Изоляция на уровне процесса (без изменения системного прокси):**
-  - Не меняет системный прокси Windows, DNS или маршрутизацию.
-  - Запускает `DeepAI Code.exe` с переменными `HTTP_PROXY` и `HTTPS_PROXY` и `NO_PROXY=localhost,127.0.0.1,::1,[::1]`.
-  - Удаляет конфликтующие или ослабляющие защиту переменные (`ALL_PROXY`, `NODE_USE_ENV_PROXY`, `NODE_TLS_REJECT_UNAUTHORIZED`, `SSLKEYLOGFILE`, `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS`, `ELECTRON_ENABLE_LOGGING`).
-  - Считывает блок окружения из PEB запущенного процесса через `ReadProcessMemory` для подтверждения доставки переменных.
-  - Не завершает принудительно уже запущенный экземпляр DeepAI Code.
-- **Локальное шифрование паролей:** Пароли сохраняются через Windows DPAPI (`CryptProtectData`, область текущего пользователя) в `%LOCALAPPDATA%\DeepAI Connection Manager\secrets.bin`, отдельно от `settings.json`.
-- **Трей и автозапуск:** Сворачивание в системный трей и опциональный автозапуск с Windows (`--autostart`).
-- **Журнал диагностики:** Ротируемый файл `manager.log` (до 256 КиБ), в который никогда не записываются пароли и строки авторизации прокси.
+| Раздел | Описание |
+| --- | --- |
+| **Нативный интерфейс Win32** | Компактное окно на `GDI+` и DWM с поддержкой **Системной**, **Светлой** и **Тёмной** тем оформления. |
+| **Профили HTTP-прокси** | Добавление, редактирование, переключение и удаление профилей (IPv4, домен или `[IPv6]`, порт, необязательные логин и пароль). |
+| **Быстрый импорт** | Вставка строк формата `host:port`, `host:port:user:password` и `http://user:pass@host:port` в один клик. |
+| **Явная проверка прокси** | 1) Проверка TCP-доступности прокси.<br>2) Явный HTTPS-запрос *через* прокси с помощью WinHTTP (`WINHTTP_ACCESS_TYPE_NAMED_PROXY`, без прямого fallback) к `ipinfo.io/json` (резерв `api.ipify.org`) для вывода IP, страны, города, ASN/провайдера и задержки. |
+| **Изоляция на уровне процесса** | Не меняет системный прокси Windows, DNS или маршрутизацию. Передаёт `HTTP_PROXY`, `HTTPS_PROXY` и `NO_PROXY=localhost,127.0.0.1,::1,[::1]` только запущенному дочернему процессу. |
+| **Очистка окружения и PEB-проверка** | Удаляет конфликтующие переменные (`ALL_PROXY`, `NODE_USE_ENV_PROXY`, `NODE_TLS_REJECT_UNAUTHORIZED`, `SSLKEYLOGFILE`, `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS`, `ELECTRON_ENABLE_LOGGING`) и проверяет блок окружения процесса через `ReadProcessMemory`. |
+| **Шифрование в DPAPI** | Пароли шифруются через Windows DPAPI (`CryptProtectData`, область текущего пользователя) в `%LOCALAPPDATA%\DeepAI Connection Manager\secrets.bin`, отдельно от `settings.json`. |
+| **Трей и автозапуск** | Сворачивание в трей, пользовательский автозапуск с Windows (`--autostart`) и ротируемый журнал диагностики без паролей (`manager.log`, до 256 КиБ). |
 
 ## Установка
 
-1. Скачайте `DeepAI-Connection-Manager-v1.0.0-windows-x64.exe` (или `DeepAI-Connection-Manager-v1.0.0-windows-x64.zip`) и `SHA256SUMS.txt` со страницы [Releases](https://github.com/consolexe-lucifer/deepai-connection-manager/releases).
+1. Скачайте `DeepAI-Connection-Manager-v1.0.0-windows-x64.exe` (или `DeepAI-Connection-Manager-v1.0.0-windows-x64.zip`) и `SHA256SUMS.txt` со страницы [Releases](https://github.com/consolexe-lucifer/deepai-connection-manager/releases/tag/v1.0.0).
 2. Проверьте контрольную сумму SHA-256 в PowerShell:
    ```powershell
    Get-FileHash .\DeepAI-Connection-Manager-v1.0.0-windows-x64.exe -Algorithm SHA256
@@ -43,18 +69,18 @@
 
 ## Настройка и запуск
 
-1. **Путь к DeepAI Code:** При старте менеджер автоматически ищет `DeepAI Code.exe` в стандартных каталогах (`%LOCALAPPDATA%\Programs\deepai-code-desktop`, `%ProgramFiles%\DeepAI Code`, `%ProgramFiles%\deepai-code-desktop`, `%ProgramFiles%\Programs\deepai-code-desktop`). При необходимости выберите файл вручную кнопкой **Обзор…**.
-2. **Настройка прокси:** Нажмите **Добавить**.
+1. **Путь к DeepAI Code:** При запуске менеджер автоматически ищет `DeepAI Code.exe` в стандартных каталогах (`%LOCALAPPDATA%\Programs\deepai-code-desktop`, `%ProgramFiles%\DeepAI Code`, `%ProgramFiles%\deepai-code-desktop`, `%ProgramFiles%\Programs\deepai-code-desktop`). При необходимости выберите файл вручную кнопкой **Обзор…**.
+2. **Добавление профиля прокси:** Нажмите **Добавить**.
    - Вставьте строку в поле **ИМПОРТ ПРОКСИ** (`host:port`, `host:port:user:password` или `http://user:pass@host:port`) и нажмите **Импорт**, либо заполните поля вручную.
    - Нажмите **Сохранить профиль**.
 3. **Проверка прокси:** Нажмите **Проверить прокси** для проверки TCP-подключения, авторизации, выходного IP, геолокации и задержки.
-4. **Запуск DeepAI Code:** Убедитесь, что `DeepAI Code.exe` ещё не запущен (менеджер не убивает чужой процесс, а просто переводит фокус на его окно), и нажмите **Запустить DeepAI Code**.
+4. **Запуск DeepAI Code:** Убедитесь, что `DeepAI Code.exe` ещё не запущен (менеджер не закрывает чужой процесс принудительно, а переводит фокус на его окно), и нажмите **Запустить DeepAI Code**.
 
 ## Безопасность
 
 - Пароли шифруются Windows DPAPI (`CryptProtectData`) с привязкой к текущему пользователю Windows и текущему компьютеру.
 - Пароли и URL с авторизацией затираются в памяти после использования, не передаются в аргументах командной строки и не попадают в `settings.json` или `manager.log`.
-- Подробности описаны в [SECURITY.md](SECURITY.md).
+- Подробности модели угроз описаны в [SECURITY.md](SECURITY.md).
 
 ## Сборка из исходников
 
